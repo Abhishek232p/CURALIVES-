@@ -537,3 +537,107 @@ export type Notification = {
   readAt?: string;
   expiresAt?: string;
 };
+
+export type VitalsSnapshot = {
+  systolicBP: number;
+  diastolicBP: number;
+  heartRate: number;
+  spo2: number;
+  temperatureF: number;
+  weightKg?: number;
+  randomGlucoseMgDl?: number;
+  recordedAt: string;
+};
+
+export type OpdQueueStatus = "waiting" | "in_consult" | "done";
+
+export type OpdQueueEntry = {
+  id: string;
+  tokenNumber: number;
+  patientId: string;
+  doctorId: string;
+  clinicId: string;
+  appointmentId?: string;
+  visitType: "in_clinic" | "video" | "home_visit";
+  status: OpdQueueStatus;
+  queuedAt: string;
+  chiefComplaint: string;
+  consentVerified: boolean;
+  vitals: VitalsSnapshot;
+  isWalkIn?: boolean;
+};
+
+export type SoapSection = {
+  subjective: string;
+  objective: string;
+  assessment: string;
+  plan: string;
+};
+
+export type ClinicalUncertaintyItem = {
+  field: keyof SoapSection;
+  excerpt: string;
+  reason: string;
+  resolved: boolean;
+};
+
+export type ClinicalEncounter = {
+  id: string;
+  patientId: string;
+  doctorId: string;
+  clinicId: string;
+  appointmentId?: string;
+  transcript: string;
+  soap: SoapSection;
+  patientSummary: string;
+  diagnosis: string;
+  uncertainties: ClinicalUncertaintyItem[];
+  status: "draft" | "approved";
+  audioPurged: boolean;
+  approvedBy?: string;
+  approvedAt?: string;
+  createdAt: string;
+};
+
+export type ClinicReceiptItem = {
+  id: string;
+  label: string;
+  category: "consultation" | "procedure" | "diagnostics" | "pharmacy";
+  amount: number;
+};
+
+export type ClinicReceipt = {
+  id: string;
+  patientId: string;
+  patientName: string;
+  doctorId: string;
+  clinicId: string;
+  encounterId?: string;
+  items: ClinicReceiptItem[];
+  totalAmount: number;
+  paymentStatus: "pending" | "paid";
+  paymentMethod: "UPI" | "Cash" | "Card" | "Insurance";
+  issuedAt: string;
+  whatsappSharedAt?: string;
+};
+
+export type AIAgentToolName =
+  | "fetch_patient_context"
+  | "draft_soap_from_voice"
+  | "check_allergy_interactions"
+  | "suggest_diagnostics_panel"
+  | "prepare_prescription_draft"
+  | "prepare_clinic_receipt";
+
+export type AIAgentTraceEntry = {
+  id: string;
+  patientId: string;
+  doctorId: string;
+  toolName: AIAgentToolName;
+  riskLevel: "low" | "assistive" | "gated";
+  inputSummary: string;
+  outputSummary: string;
+  humanApprovalRequired: boolean;
+  approvedByDoctor: boolean;
+  timestamp: string;
+};

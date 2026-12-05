@@ -1,17 +1,21 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X, FlaskConical } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const SESSION_KEY = "curalives-proto-banner-dismissed";
 
 export function PrototypeBanner({ className }: { className?: string }) {
-  const [dismissed, setDismissed] = useState(() => {
+  const [dismissed, setDismissed] = useState(false);
+
+  useEffect(() => {
     try {
-      return sessionStorage.getItem(SESSION_KEY) === "1";
+      if (sessionStorage.getItem(SESSION_KEY) === "1") {
+        setDismissed(true);
+      }
     } catch {
-      return false;
+      // ignore storage errors
     }
-  });
+  }, []);
 
   if (dismissed) return null;
 

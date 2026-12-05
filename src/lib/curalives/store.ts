@@ -18,13 +18,21 @@ import {
   MOCK_PHARMACIES,
   MOCK_PRESCRIPTIONS,
   MOCK_DIAGNOSTIC_TESTS,
+  MOCK_OPD_QUEUE,
+  MOCK_CLINICAL_ENCOUNTERS,
+  MOCK_CLINIC_RECEIPTS,
+  MOCK_AGENT_TRACES,
 } from "./mock-data";
 import { MedicineFrequency } from "./types";
 import {
+  AIAgentTraceEntry,
   Appointment,
   AppointmentStatus,
   CareJourneyEvent,
   CareJourneyStage,
+  ClinicReceipt,
+  ClinicReceiptItem,
+  ClinicalEncounter,
   ConsentAction,
   ConsentAuditEntry,
   ConsentScope,
@@ -32,11 +40,17 @@ import {
   DiagnosticStatus,
   FollowUp,
   FollowUpStatus,
+  Gender,
+  BloodGroup,
+  OpdQueueEntry,
+  OpdQueueStatus,
   Patient,
   Prescription,
   PrescriptionMedicine,
   PrescriptionStatus,
+  SoapSection,
   UserRole,
+  VitalsSnapshot,
 } from "./types";
 
 type CuraLabsState = {
@@ -56,10 +70,18 @@ type CuraLabsState = {
   consentAuditEntries: ConsentAuditEntry[];
   notifications: typeof MOCK_NOTIFICATIONS;
   healthRecords: typeof MOCK_HEALTH_RECORDS;
+  opdQueue: OpdQueueEntry[];
+  clinicalEncounters: ClinicalEncounter[];
+  clinicReceipts: ClinicReceipt[];
+  agentTraces: AIAgentTraceEntry[];
+  isOfflineMode: boolean;
+  pendingSyncCount: number;
 
   currentUserId: string | null;
   currentRole: UserRole;
   selectedPatientId: string | null;
+  activeDoctorId: string;
+  activeClinicId: string;
   tempSelectedSpecialty: string | null;
 };
 
@@ -193,6 +215,61 @@ type CuraLabsActions = {
   switchRole: (role: UserRole, userId?: string) => void;
   setTempSelectedSpecialty: (specialty: string | null) => void;
   setSelectedPatientId: (patientId: string | null) => void;
+  setActiveDoctorAndClinic: (doctorId: string, clinicId?: string) => void;
+  setOfflineMode: (offline: boolean) => void;
+  syncPendingQueue: () => void;
+  registerQueuePatient: (payload: {
+    firstName: string;
+    lastName: string;
+    age: number;
+    gender: Gender;
+    phone: string;
+    bloodGroup?: BloodGroup;
+    allergies?: string[];
+    chronicConditions?: string[];
+    chiefComplaint: string;
+    visitType: "in_clinic" | "video" | "home_visit";
+    doctorId: string;
+    clinicId: string;
+    consentVerified: boolean;
+  }) => { patient: Patient; queueEntry: OpdQueueEntry };
+  updateQueueEntryStatus: (queueId: string, status: OpdQueueStatus) => void;
+  updatePatientVitals: (queueId: string, vitals: Partial<VitalsSnapshot>) => void;
+  approveClinicalEncounter: (payload: {
+    patientId: string;
+    doctorId: string;
+    clinicId: string;
+    appointmentId?: string;
+    queueId?: string;
+    transcript: string;
+    soap: SoapSection;
+    patientSummary: string;
+    diagnosis: string;
+  }) => ClinicalEncounter;
+  createFullPrescription: (payload: {
+    patientId: string;
+    doctorId: string;
+    appointmentId?: string;
+    pharmacyId: string;
+    diagnosis: string;
+    chiefComplaint?: string;
+    advice?: string;
+    medicines: PrescriptionMedicine[];
+    investigationsAdvised?: string[];
+  }) => Prescription;
+  issueClinicReceipt: (payload: {
+    patientId: string;
+    patientName: string;
+    doctorId: string;
+    clinicId: string;
+    encounterId?: string;
+    items: ClinicReceiptItem[];
+    paymentStatus: "pending" | "paid";
+    paymentMethod: "UPI" | "Cash" | "Card" | "Insurance";
+  }) => ClinicReceipt;
+  toggleReceiptPaid: (receiptId: string) => void;
+  logAgentTrace: (entry: Omit<AIAgentTraceEntry, "id" | "timestamp">) => AIAgentTraceEntry;
+  updateFollowUpNextStep: (followUpId: string, nextStepNote: string, newScheduledDate?: string) => void;
 };
 
 export type CuraLivesStore = CuraLabsState & CuraLabsActions;
@@ -214,9 +291,17 @@ const initialState: CuraLabsState = {
   consentAuditEntries: MOCK_CONSENT_AUDIT_ENTRIES,
   notifications: MOCK_NOTIFICATIONS,
   healthRecords: MOCK_HEALTH_RECORDS,
+  opdQueue: MOCK_OPD_QUEUE,
+  clinicalEncounters: MOCK_CLINICAL_ENCOUNTERS,
+  clinicReceipts: MOCK_CLINIC_RECEIPTS,
+  agentTraces: MOCK_AGENT_TRACES,
+  isOfflineMode: false,
+  pendingSyncCount: 0,
   currentUserId: "patient-1",
   currentRole: UserRole.PATIENT,
-  selectedPatientId: null,
+  selectedPatientId: "patient-1",
+  activeDoctorId: "doctor-1",
+  activeClinicId: "clinic-1",
   tempSelectedSpecialty: null,
 };
 
@@ -441,6 +526,7 @@ export const useCuraLivesStore = create<CuraLivesStore>()(
             medicines: [...rx.medicines, p.medicine],
           };
         });
+        set({ prescriptions });
         return prescriptions.find((rx) => rx.id === p.prescriptionId)!;
       },
 
@@ -744,6 +830,7 @@ export const useCuraLivesStore = create<CuraLivesStore>()(
             reasonForCancel: p.reasonForCancel ?? f.reasonForCancel,
           };
         });
+        set({ followUps });
         return followUps.find((f) => f.id === p.followUpId)!;
       },
 
@@ -885,6 +972,273 @@ export const useCuraLivesStore = create<CuraLivesStore>()(
         if (!parsed.success) throw new Error(parsed.error.message);
         set({ selectedPatientId: parsed.data });
       },
+
+      setActiveDoctorAndClinic: (doctorId, clinicId) => {
+        const state = get();
+        const doc = state.doctors.find((d) => d.id === doctorId);
+        const resolvedClinic = clinicId ?? doc?.clinicIds[0] ?? state.activeClinicId;
+        set({ activeDoctorId: doctorId, activeClinicId: resolvedClinic });
+      },
+
+      setOfflineMode: (offline) => {
+        set({ isOfflineMode: offline });
+      },
+
+      syncPendingQueue: () => {
+        set({ pendingSyncCount: 0, isOfflineMode: false });
+      },
+
+      registerQueuePatient: (payload) => {
+        const state = get();
+        const existing = state.patients.find(
+          (p) => p.contact.phone.replace(/\D/g, "").slice(-10) === payload.phone.replace(/\D/g, "").slice(-10)
+        );
+        const patient: Patient =
+          existing ??
+          {
+            id: nextId("patient", state.patients),
+            firstName: payload.firstName.trim(),
+            lastName: payload.lastName.trim(),
+            dateOfBirth: "1990-01-01",
+            age: payload.age,
+            gender: payload.gender,
+            bloodGroup: payload.bloodGroup ?? BloodGroup.O_POSITIVE,
+            contact: { phone: payload.phone },
+            address: {
+              line1: "Walk-in Registration",
+              city: "Mumbai",
+              state: "Maharashtra",
+              pincode: "400067",
+              country: "India",
+            },
+            allergies: payload.allergies ?? [],
+            chronicConditions: payload.chronicConditions ?? [],
+            emergencyContact: {
+              name: "Clinic Desk Contact",
+              relationship: "Family",
+              phone: payload.phone,
+            },
+            primaryDoctorId: payload.doctorId,
+            createdAt: nowISO(),
+          };
+
+        const maxToken = state.opdQueue.reduce((m, q) => Math.max(m, q.tokenNumber), 100);
+        const queueEntry: OpdQueueEntry = {
+          id: nextId("queue", state.opdQueue),
+          tokenNumber: maxToken + 1,
+          patientId: patient.id,
+          doctorId: payload.doctorId,
+          clinicId: payload.clinicId,
+          visitType: payload.visitType,
+          status: "waiting",
+          queuedAt: nowISO(),
+          chiefComplaint: payload.chiefComplaint,
+          consentVerified: payload.consentVerified,
+          isWalkIn: true,
+          vitals: {
+            systolicBP: 120,
+            diastolicBP: 80,
+            heartRate: 76,
+            spo2: 99,
+            temperatureF: 98.4,
+            recordedAt: nowISO(),
+          },
+        };
+
+        const consentEntry: ConsentAuditEntry = {
+          id: nextId("consent-audit", state.consentAuditEntries),
+          patientId: patient.id,
+          action: ConsentAction.GRANTED,
+          scopes: ConsentScope.BASIC_INFO | ConsentScope.ALLERGIES_CONDITIONS | ConsentScope.CONSULTATION_HISTORY,
+          actorId: payload.doctorId,
+          actorRole: UserRole.DOCTOR,
+          actorName: `${patient.firstName} ${patient.lastName} (OPD Check-in)`,
+          purpose: "DPDP clinic registration & ambient voice note consent",
+          dataAccessed: ["Demographics", "Vitals", "Allergies"],
+          timestamp: nowISO(),
+        };
+
+        set({
+          patients: existing ? state.patients : [...state.patients, patient],
+          opdQueue: [...state.opdQueue, queueEntry],
+          consentAuditEntries: [...state.consentAuditEntries, consentEntry],
+          selectedPatientId: patient.id,
+          pendingSyncCount: state.isOfflineMode ? state.pendingSyncCount + 1 : state.pendingSyncCount,
+        });
+        return { patient, queueEntry };
+      },
+
+      updateQueueEntryStatus: (queueId, status) => {
+        const state = get();
+        set({
+          opdQueue: state.opdQueue.map((q) => (q.id === queueId ? { ...q, status } : q)),
+          pendingSyncCount: state.isOfflineMode ? state.pendingSyncCount + 1 : state.pendingSyncCount,
+        });
+      },
+
+      updatePatientVitals: (queueId, vitals) => {
+        const state = get();
+        set({
+          opdQueue: state.opdQueue.map((q) =>
+            q.id === queueId
+              ? { ...q, vitals: { ...q.vitals, ...vitals, recordedAt: nowISO() } }
+              : q
+          ),
+          pendingSyncCount: state.isOfflineMode ? state.pendingSyncCount + 1 : state.pendingSyncCount,
+        });
+      },
+
+      approveClinicalEncounter: (payload) => {
+        const state = get();
+        const doctor = state.doctors.find((d) => d.id === payload.doctorId);
+        const doctorName = doctor ? `Dr. ${doctor.firstName} ${doctor.lastName}` : "Doctor";
+        const encounter: ClinicalEncounter = {
+          id: nextId("encounter", state.clinicalEncounters),
+          patientId: payload.patientId,
+          doctorId: payload.doctorId,
+          clinicId: payload.clinicId,
+          appointmentId: payload.appointmentId,
+          transcript: payload.transcript,
+          soap: payload.soap,
+          patientSummary: payload.patientSummary,
+          diagnosis: payload.diagnosis,
+          uncertainties: [],
+          status: "approved",
+          audioPurged: true,
+          approvedBy: doctorName,
+          approvedAt: nowISO(),
+          createdAt: nowISO(),
+        };
+
+        const event = get().addTimelineEvent({
+          patientId: payload.patientId,
+          stage: CareJourneyStage.CONSULTATION_COMPLETED,
+          title: `SOAP note approved & signed by ${doctorName}`,
+          description: `Diagnosis: ${payload.diagnosis} · Audio purged after sign-off`,
+          actorId: payload.doctorId,
+          actorRole: UserRole.DOCTOR,
+          actorName: doctorName,
+          referenceId: encounter.id,
+          referenceType: "appointment",
+        });
+
+        set({
+          clinicalEncounters: [encounter, ...state.clinicalEncounters],
+          careJourneyEvents: [...state.careJourneyEvents, event],
+          opdQueue: payload.queueId
+            ? state.opdQueue.map((q) => (q.id === payload.queueId ? { ...q, status: "done" } : q))
+            : state.opdQueue,
+          pendingSyncCount: state.isOfflineMode ? state.pendingSyncCount + 1 : state.pendingSyncCount,
+        });
+        return encounter;
+      },
+
+      createFullPrescription: (payload) => {
+        const state = get();
+        const id = nextId("prescription", state.prescriptions);
+        const total = payload.medicines.reduce(
+          (sum, m) => sum + (m.pricePerUnit ?? 10) * m.quantity,
+          0
+        );
+        const prescription: Prescription = {
+          id,
+          patientId: payload.patientId,
+          doctorId: payload.doctorId,
+          appointmentId: payload.appointmentId,
+          pharmacyId: payload.pharmacyId,
+          diagnosis: payload.diagnosis,
+          chiefComplaint: payload.chiefComplaint,
+          medicines: payload.medicines,
+          advice: payload.advice,
+          investigationsAdvised: payload.investigationsAdvised ?? [],
+          status: PrescriptionStatus.CREATED,
+          createdAt: nowISO(),
+          totalAmount: Math.round(total * 100) / 100,
+          finalAmount: Math.round(total * 100) / 100,
+          paymentStatus: "pending",
+        };
+        const doctor = state.doctors.find((d) => d.id === payload.doctorId);
+        const pharmacy = state.pharmacies.find((p) => p.id === payload.pharmacyId);
+        const event = get().addTimelineEvent({
+          patientId: payload.patientId,
+          stage: CareJourneyStage.PRESCRIPTION_GENERATED,
+          title: `Prescription issued (${payload.medicines.length} medicine${payload.medicines.length > 1 ? "s" : ""})`,
+          description: `Diagnosis: ${payload.diagnosis}${pharmacy ? ` · Routed to ${pharmacy.name}` : ""}`,
+          actorId: payload.doctorId,
+          actorRole: UserRole.DOCTOR,
+          actorName: doctor ? `Dr. ${doctor.firstName} ${doctor.lastName}` : "Doctor",
+          referenceId: id,
+          referenceType: "prescription",
+        });
+
+        set({
+          prescriptions: [...state.prescriptions, prescription],
+          careJourneyEvents: [...state.careJourneyEvents, event],
+          pendingSyncCount: state.isOfflineMode ? state.pendingSyncCount + 1 : state.pendingSyncCount,
+        });
+        return prescription;
+      },
+
+      issueClinicReceipt: (payload) => {
+        const state = get();
+        const totalAmount = payload.items.reduce((s, item) => s + item.amount, 0);
+        const receipt: ClinicReceipt = {
+          id: nextId("receipt", state.clinicReceipts),
+          patientId: payload.patientId,
+          patientName: payload.patientName,
+          doctorId: payload.doctorId,
+          clinicId: payload.clinicId,
+          encounterId: payload.encounterId,
+          items: payload.items,
+          totalAmount,
+          paymentStatus: payload.paymentStatus,
+          paymentMethod: payload.paymentMethod,
+          issuedAt: nowISO(),
+          whatsappSharedAt: nowISO(),
+        };
+        set({
+          clinicReceipts: [receipt, ...state.clinicReceipts],
+          pendingSyncCount: state.isOfflineMode ? state.pendingSyncCount + 1 : state.pendingSyncCount,
+        });
+        return receipt;
+      },
+
+      toggleReceiptPaid: (receiptId) => {
+        const state = get();
+        set({
+          clinicReceipts: state.clinicReceipts.map((r) =>
+            r.id === receiptId
+              ? { ...r, paymentStatus: r.paymentStatus === "paid" ? "pending" : "paid" }
+              : r
+          ),
+        });
+      },
+
+      logAgentTrace: (entry) => {
+        const state = get();
+        const trace: AIAgentTraceEntry = {
+          ...entry,
+          id: nextId("trace", state.agentTraces),
+          timestamp: nowISO(),
+        };
+        set({ agentTraces: [trace, ...state.agentTraces].slice(0, 40) });
+        return trace;
+      },
+
+      updateFollowUpNextStep: (followUpId, nextStepNote, newScheduledDate) => {
+        const state = get();
+        set({
+          followUps: state.followUps.map((f) =>
+            f.id === followUpId
+              ? {
+                  ...f,
+                  description: nextStepNote,
+                  scheduledDate: newScheduledDate ?? f.scheduledDate,
+                }
+              : f
+          ),
+        });
+      },
     }),
     {
       name: "curalives-store",
@@ -896,9 +1250,17 @@ export const useCuraLivesStore = create<CuraLivesStore>()(
         careJourneyEvents: state.careJourneyEvents,
         followUps: state.followUps,
         consentAuditEntries: state.consentAuditEntries,
+        opdQueue: state.opdQueue,
+        clinicalEncounters: state.clinicalEncounters,
+        clinicReceipts: state.clinicReceipts,
+        agentTraces: state.agentTraces,
+        isOfflineMode: state.isOfflineMode,
+        pendingSyncCount: state.pendingSyncCount,
         currentUserId: state.currentUserId,
         currentRole: state.currentRole,
         selectedPatientId: state.selectedPatientId,
+        activeDoctorId: state.activeDoctorId,
+        activeClinicId: state.activeClinicId,
         tempSelectedSpecialty: state.tempSelectedSpecialty,
       }),
     }

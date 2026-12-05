@@ -7,18 +7,26 @@
   --color-mint: #94c2ae;
   --color-mint-bg: #eaf4f0;
   --color-blue-tint: #eaf2f7;
+  --color-sand: #faf6eb;
+  --color-sand-warm: #fff7cf;
+  --color-ice: #d7e8fb;
+  --color-acid: #e6f466;
   --color-slate: #4f6573;
   --color-grey: #d9e1e5;
   --color-white: #ffffff;
   --color-page: #f7f9fa;
   --color-emergency: #b42318;
   --color-success: #1e7a5a;
+  --font-editorial: "Instrument Serif", Georgia, serif;
   --font-display: "Montserrat", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --radius-sm: 0.5rem;
   --radius-md: 0.75rem;
   --radius-lg: 1rem;
   --radius-xl: 1.5rem;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @layer base {
@@ -30,6 +38,7 @@
     background: var(--color-page);
     color: var(--color-navy);
     -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
@@ -37,9 +46,112 @@
   }
 }
 
+/* Water-morphism & Frosted Glass Surfaces */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow:
+    0 18px 50px -12px rgba(23, 59, 85, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.water-glass {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.82) 0%,
+    rgba(234, 242, 247, 0.62) 52%,
+    rgba(234, 244, 240, 0.72) 100%
+  );
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    0 24px 64px -16px rgba(23, 59, 85, 0.16),
+    inset 0 1px 1px rgba(255, 255, 255, 0.9);
+}
+
+.water-glass-dark {
+  background: linear-gradient(
+    145deg,
+    rgba(23, 59, 85, 0.86) 0%,
+    rgba(13, 36, 54, 0.92) 100%
+  );
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  border: 1px solid rgba(148, 194, 174, 0.24);
+  box-shadow:
+    0 24px 64px -16px rgba(10, 25, 38, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+/* Editorial serif heading utility */
+.font-editorial {
+  font-family: var(--font-editorial);
+}
+
+/* Marquee infinite linear motion */
+@keyframes curalives-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  animation: curalives-marquee 34s linear infinite;
+}
+
+/* Ambient water-ripple pulse (GPU transform + opacity only) */
+@keyframes curalives-ripple {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scale(1.03);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(0.95);
+    opacity: 0.65;
+  }
+}
+
+.animate-water-ripple {
+  animation: curalives-ripple 5.5s var(--ease-in-out) infinite;
+}
+
+/* Subtle interactive press & pointer-gated hover */
+.press-feedback {
+  transition: transform 140ms var(--ease-out);
+}
+.press-feedback:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hover-lift {
+    transition:
+      transform 220ms var(--ease-out),
+      box-shadow 220ms var(--ease-out);
+  }
+  .hover-lift:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 24px 56px -16px rgba(23, 59, 85, 0.16);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .animate-marquee,
+  .animate-water-ripple {
+    animation: none !important;
   }
   *,
   *::before,

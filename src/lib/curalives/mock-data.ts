@@ -30,6 +30,10 @@ import {
   UserRole,
   CareJourneyEvent,
   Appointment,
+  OpdQueueEntry,
+  ClinicalEncounter,
+  ClinicReceipt,
+  AIAgentTraceEntry,
 } from "./types";
 
 const MUMBAI_ADDRESS: Address = {
@@ -85,6 +89,102 @@ export const MOCK_PATIENTS: Patient[] = [
     insuranceNumber: "MAXBUPA2023156789",
     primaryDoctorId: "doctor-1",
     createdAt: "2023-06-15T09:30:00.000Z",
+  },
+  {
+    id: "patient-2",
+    firstName: "Meera",
+    lastName: "Deshmukh",
+    dateOfBirth: "1978-07-22",
+    age: 48,
+    gender: Gender.FEMALE,
+    bloodGroup: BloodGroup.O_POSITIVE,
+    contact: {
+      phone: "+919000000002",
+      email: "meera.deshmukh@example.com",
+    },
+    address: {
+      line1: "12, Gulmohar Enclave",
+      line2: "College Road",
+      city: "Nashik",
+      state: "Maharashtra",
+      pincode: "422005",
+      country: "India",
+    },
+    height: 162,
+    weight: 66,
+    allergies: ["Sulfa Drugs"],
+    chronicConditions: ["Hypothyroidism (Levothyroxine 50mcg)", "Recurrent Migraine"],
+    emergencyContact: {
+      name: "Suresh Deshmukh",
+      relationship: "Husband",
+      phone: "+919000000012",
+    },
+    primaryDoctorId: "doctor-1",
+    createdAt: "2024-02-10T10:15:00.000Z",
+  },
+  {
+    id: "patient-3",
+    firstName: "Rajesh",
+    lastName: "Nair",
+    dateOfBirth: "1970-11-08",
+    age: 56,
+    gender: Gender.MALE,
+    bloodGroup: BloodGroup.A_POSITIVE,
+    contact: {
+      phone: "+919000000003",
+      email: "rajesh.nair@example.com",
+    },
+    address: {
+      line1: "4B, Palm Grove",
+      line2: "SV Road, Kandivali West",
+      city: "Mumbai",
+      state: "Maharashtra",
+      pincode: "400067",
+      country: "India",
+    },
+    height: 171,
+    weight: 82,
+    allergies: ["Aspirin / NSAIDs"],
+    chronicConditions: ["Dyslipidemia", "Hypertension - Stage 2", "Family History of CAD"],
+    emergencyContact: {
+      name: "Lakshmi Nair",
+      relationship: "Wife",
+      phone: "+919000000013",
+    },
+    primaryDoctorId: "doctor-2",
+    createdAt: "2024-08-18T11:30:00.000Z",
+  },
+  {
+    id: "patient-4",
+    firstName: "Kavita",
+    lastName: "Joshi",
+    dateOfBirth: "1997-04-12",
+    age: 29,
+    gender: Gender.FEMALE,
+    bloodGroup: BloodGroup.AB_POSITIVE,
+    contact: {
+      phone: "+919000000004",
+      email: "kavita.joshi@example.com",
+    },
+    address: {
+      line1: "201, Shanti Residency",
+      line2: "Panchavati",
+      city: "Nashik",
+      state: "Maharashtra",
+      pincode: "422003",
+      country: "India",
+    },
+    height: 164,
+    weight: 58,
+    allergies: [],
+    chronicConditions: ["Seasonal Allergic Rhinitis"],
+    emergencyContact: {
+      name: "Prakash Joshi",
+      relationship: "Father",
+      phone: "+919000000014",
+    },
+    primaryDoctorId: "doctor-1",
+    createdAt: "2025-01-20T09:00:00.000Z",
   },
 ];
 
@@ -1486,3 +1586,183 @@ export const MOCK_HEALTH_RECORDS: HealthRecord[] = [
 ];
 
 export type MockLabs = typeof MOCK_LABS;
+
+export const MOCK_OPD_QUEUE: OpdQueueEntry[] = [
+  {
+    id: "queue-1",
+    tokenNumber: 101,
+    patientId: "patient-1",
+    doctorId: "doctor-1",
+    clinicId: "clinic-1",
+    appointmentId: "appointment-1",
+    visitType: "video",
+    status: "in_consult",
+    queuedAt: "2026-09-05T10:15:00.000Z",
+    chiefComplaint: "DM + HTN review; evening headaches & burning feet; HbA1c 7.4%",
+    consentVerified: true,
+    vitals: {
+      systolicBP: 138,
+      diastolicBP: 88,
+      heartRate: 82,
+      spo2: 98,
+      temperatureF: 98.4,
+      weightKg: 78,
+      randomGlucoseMgDl: 156,
+      recordedAt: "2026-09-05T10:18:00.000Z",
+    },
+  },
+  {
+    id: "queue-2",
+    tokenNumber: 102,
+    patientId: "patient-2",
+    doctorId: "doctor-1",
+    clinicId: "clinic-1",
+    visitType: "in_clinic",
+    status: "waiting",
+    queuedAt: "2026-09-05T10:25:00.000Z",
+    chiefComplaint: "Throbbing unilateral headache x 4 days, morning fatigue",
+    consentVerified: true,
+    vitals: {
+      systolicBP: 122,
+      diastolicBP: 78,
+      heartRate: 74,
+      spo2: 99,
+      temperatureF: 98.6,
+      weightKg: 66,
+      recordedAt: "2026-09-05T10:28:00.000Z",
+    },
+  },
+  {
+    id: "queue-3",
+    tokenNumber: 103,
+    patientId: "patient-3",
+    doctorId: "doctor-1",
+    clinicId: "clinic-1",
+    visitType: "in_clinic",
+    status: "waiting",
+    queuedAt: "2026-09-05T10:40:00.000Z",
+    chiefComplaint: "Exertional chest heaviness climbing stairs, BP uncontrolled",
+    consentVerified: true,
+    vitals: {
+      systolicBP: 152,
+      diastolicBP: 96,
+      heartRate: 92,
+      spo2: 97,
+      temperatureF: 98.5,
+      weightKg: 82,
+      randomGlucoseMgDl: 128,
+      recordedAt: "2026-09-05T10:42:00.000Z",
+    },
+  },
+  {
+    id: "queue-4",
+    tokenNumber: 104,
+    patientId: "patient-4",
+    doctorId: "doctor-1",
+    clinicId: "clinic-1",
+    visitType: "in_clinic",
+    status: "done",
+    queuedAt: "2026-09-05T09:30:00.000Z",
+    chiefComplaint: "Fever 100.8°F x 2 days with dry cough & sore throat",
+    consentVerified: true,
+    vitals: {
+      systolicBP: 114,
+      diastolicBP: 74,
+      heartRate: 88,
+      spo2: 98,
+      temperatureF: 100.8,
+      weightKg: 58,
+      recordedAt: "2026-09-05T09:35:00.000Z",
+    },
+  },
+];
+
+export const MOCK_CLINICAL_ENCOUNTERS: ClinicalEncounter[] = [
+  {
+    id: "encounter-1",
+    patientId: "patient-1",
+    doctorId: "doctor-1",
+    clinicId: "clinic-1",
+    appointmentId: "appointment-2",
+    transcript:
+      "Patient reports adherence to Glimison M1 BD and Telma 40 OD, notes mild burning in feet at night. Weight stable 78 kg. Advised HbA1c and Lipid Profile.",
+    soap: {
+      subjective:
+        "34M with 5-year T2DM & 3-year HTN on Glimison M1 BD + Telma 40 OD. Reports nocturnal burning feet and mild fatigue.",
+      objective:
+        "BP 138/88 mmHg, HR 82 bpm, SpO2 98%, Wt 78 kg. Foot monofilament screening borderline distally.",
+      assessment:
+        "Type 2 Diabetes Mellitus with early peripheral neuropathy; Essential Hypertension; Dyslipidemia.",
+      plan: "Continue Glimison M1 & Telma 40; add Atorlip 20 HS and Shelcal XT; order HbA1c, Lipid Profile, UACR.",
+    },
+    patientSummary:
+      "Reviewed diabetes and BP medicines. Ordered HbA1c and lipid blood tests and scheduled 2-week review.",
+    diagnosis:
+      "Type 2 Diabetes Mellitus with early peripheral neuropathy | Essential Hypertension",
+    uncertainties: [],
+    status: "approved",
+    audioPurged: true,
+    approvedBy: "Dr. Aarav Sharma",
+    approvedAt: "2026-08-20T15:05:00.000Z",
+    createdAt: "2026-08-20T15:00:00.000Z",
+  },
+  {
+    id: "encounter-2",
+    patientId: "patient-4",
+    doctorId: "doctor-1",
+    clinicId: "clinic-1",
+    transcript:
+      "29F with low-grade fever 100.8°F since 2 days, dry cough, no breathlessness. Throat mildly congested, chest clear bilaterally.",
+    soap: {
+      subjective: "29F presenting with 2-day fever (100.8°F), sore throat, and dry cough.",
+      objective: "Temp 100.8°F, BP 114/74 mmHg, HR 88 bpm, SpO2 98%. Chest clear on auscultation.",
+      assessment: "Acute Viral Upper Respiratory Tract Infection.",
+      plan: "Dolo 650 SOS for fever, Cetzine 10 HS x 5 days, warm saline gargles, hydration. Return if fever >102°F or dyspnea.",
+    },
+    patientSummary:
+      "Diagnosed mild viral upper respiratory infection. Symptomatic relief medicines prescribed with hydration advice.",
+    diagnosis: "Acute Viral Upper Respiratory Tract Infection",
+    uncertainties: [],
+    status: "approved",
+    audioPurged: true,
+    approvedBy: "Dr. Aarav Sharma",
+    approvedAt: "2026-09-05T09:50:00.000Z",
+    createdAt: "2026-09-05T09:42:00.000Z",
+  },
+];
+
+export const MOCK_CLINIC_RECEIPTS: ClinicReceipt[] = [
+  {
+    id: "receipt-1",
+    patientId: "patient-4",
+    patientName: "Kavita Joshi",
+    doctorId: "doctor-1",
+    clinicId: "clinic-1",
+    encounterId: "encounter-2",
+    items: [
+      { id: "item-1", label: "OPD Consultation — General Medicine", category: "consultation", amount: 800 },
+      { id: "item-2", label: "Pulse Oximetry & Vitals Screening", category: "procedure", amount: 150 },
+    ],
+    totalAmount: 950,
+    paymentStatus: "paid",
+    paymentMethod: "UPI",
+    issuedAt: "2026-09-05T09:52:00.000Z",
+    whatsappSharedAt: "2026-09-05T09:53:00.000Z",
+  },
+];
+
+export const MOCK_AGENT_TRACES: AIAgentTraceEntry[] = [
+  {
+    id: "trace-1",
+    patientId: "patient-1",
+    doctorId: "doctor-1",
+    toolName: "fetch_patient_context",
+    riskLevel: "low",
+    inputSummary: "Patient ID patient-1 (Aditya Kapoor) pre-consult load",
+    outputSummary:
+      "Loaded 2 chronic conditions, 3 allergies (Penicillin, Peanuts, Latex), HbA1c 7.4% (High), LDL 158 mg/dL (High).",
+    humanApprovalRequired: false,
+    approvedByDoctor: true,
+    timestamp: "2026-09-05T10:18:05.000Z",
+  },
+];

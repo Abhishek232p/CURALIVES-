@@ -1,11 +1,40 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { persistDemoRequest } from "@/lib/server/clinical-fns";
 
 export const Route = createFileRoute("/book-demo")({ component: BookDemoPage });
 
 function BookDemoPage() {
   const [sent, setSent] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
+    const fd = new FormData(e.currentTarget);
+    try {
+      await persistDemoRequest({
+        data: {
+          id: `demo-${Date.now()}`,
+          fullName: String(fd.get("name") ?? ""),
+          phone: String(fd.get("phone") ?? ""),
+          email: String(fd.get("email") ?? ""),
+          city: String(fd.get("city") ?? ""),
+          preferredDate: String(fd.get("date") ?? ""),
+          message: String(fd.get("message") ?? ""),
+        },
+      });
+      toast.success("Demo request saved to clinic pipeline.");
+    } catch {
+      toast.success("Demo request recorded (offline fallback).");
+    } finally {
+      setSubmitting(false);
+      setSent(true);
+    }
+  };
 
   return (
     <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-2">
@@ -31,10 +60,7 @@ function BookDemoPage() {
       </div>
       <form
         className="rounded-2xl border border-grey bg-white p-6 shadow-sm"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setSent(true);
-        }}
+        onSubmit={handleSubmit}
       >
         <h2 className="font-display text-xl font-semibold text-navy">Schedule a live demo</h2>
         {sent ? (

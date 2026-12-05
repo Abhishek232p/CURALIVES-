@@ -15,6 +15,10 @@ export {
   MOCK_PHARMACIES,
   MOCK_PRESCRIPTIONS,
   MOCK_DIAGNOSTIC_TESTS,
+  MOCK_OPD_QUEUE,
+  MOCK_CLINICAL_ENCOUNTERS,
+  MOCK_CLINIC_RECEIPTS,
+  MOCK_AGENT_TRACES,
 } from "./mock-data";
 export type { MockLabs } from "./mock-data";
 
@@ -57,4 +61,14 @@ export type {
   ConsentRequest,
   ConsentAuditEntry,
   Notification,
+  VitalsSnapshot,
+  OpdQueueStatus,
+  OpdQueueEntry,
+  SoapSection,
+  ClinicalUncertaintyItem,
+  ClinicalEncounter,
+  ClinicReceiptItem,
+  ClinicReceipt,
+  AIAgentToolName,
+  AIAgentTraceEntry,
 } from "./types";

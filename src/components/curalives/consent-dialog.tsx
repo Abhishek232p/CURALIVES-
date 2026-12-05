@@ -26,6 +26,7 @@ const SCOPE_LABELS: [ConsentScope, string][] = [
 ];
 
 export interface ConsentDialogData {
+  patientId?: string;
   requesterName: string;
   requesterRole: UserRole | string;
   requesterOrganization?: string;
@@ -46,34 +47,43 @@ interface Props {
 
 export function ConsentDialog({ open, onOpenChange, data, onGranted, onDeclined }: Props) {
   const grantConsent = useCuraLivesStore((s) => s.grantConsent);
+  const revokeConsent = useCuraLivesStore((s) => s.revokeConsent);
+  const selectedPatientId = useCuraLivesStore((s) => s.selectedPatientId);
+  const patientId = data.patientId ?? selectedPatientId ?? "patient-1";
 
   const enabledScopes = SCOPE_LABELS.filter(([s]) => (data.scope & s) !== 0);
+  const scopeNames = enabledScopes.map(([, label]) => label);
+
+  const normalizedRole = Object.values(UserRole).includes(data.requesterRole as UserRole)
+    ? (data.requesterRole as UserRole)
+    : UserRole.DOCTOR;
 
   const allow = () => {
     grantConsent({
-      requesterId: data.requesterId ?? data.requesterName,
-      requesterName: data.requesterName,
-      requesterRole: String(data.requesterRole),
-      requesterOrganization: data.requesterOrganization,
+      patientId,
+      consentRequestId: data.requestId,
+      scopes: data.scope,
+      actorId: data.requesterId ?? data.requesterName,
+      actorRole: normalizedRole,
+      actorName: data.requesterName,
       purpose: data.purpose,
-      scope: data.scope,
-      duration: data.duration,
-      action: "granted",
+      dataAccessed: scopeNames,
+      notes: `${data.requesterOrganization ? `${data.requesterOrganization} · ` : ""}Duration: ${data.duration}`,
     });
     onGranted?.();
     onOpenChange(false);
   };
 
   const decline = () => {
-    grantConsent({
-      requesterId: data.requesterId ?? data.requesterName,
-      requesterName: data.requesterName,
-      requesterRole: String(data.requesterRole),
-      requesterOrganization: data.requesterOrganization,
-      purpose: data.purpose,
-      scope: data.scope,
-      duration: data.duration,
-      action: "declined",
+    revokeConsent({
+      patientId,
+      consentRequestId: data.requestId,
+      scopes: data.scope,
+      actorId: data.requesterId ?? data.requesterName,
+      actorRole: normalizedRole,
+      actorName: data.requesterName,
+      purpose: `${data.purpose} (Declined by patient)`,
+      notes: `Declined · ${data.requesterOrganization ?? "External"} · Requested duration: ${data.duration}`,
     });
     onDeclined?.();
     onOpenChange(false);

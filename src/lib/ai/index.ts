@@ -5,6 +5,14 @@ import { RealAIService } from './real-ai-service';
 export * from './types';
 export { MockAIService } from './mock-ai-service';
 export { RealAIService } from './real-ai-service';
+export {
+  generateSoapDraftFromTranscript,
+  checkAllergyInteractions,
+  recommendDiagnosticTestsForPatient,
+  type AgentToolExecutionResult,
+  type SoapDraftOutput,
+  type AllergyCheckOutput,
+} from './agent-orchestrator';
 
 export function createAIService(): AIService {
   return new MockAIService();

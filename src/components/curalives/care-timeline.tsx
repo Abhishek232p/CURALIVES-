@@ -14,7 +14,7 @@ import {
   CircleDot,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { CareJourneyEvent, CareJourneyStage } from "@/lib/curalives/types";
+import { CareJourneyStage, type CareJourneyEvent } from "@/lib/curalives/types";
 
 const STAGE_META: Record<
   CareJourneyStage | string,

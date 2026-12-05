@@ -1,4 +1,5 @@
 import { UserRound, Stethoscope, Pill } from "lucide-react";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import { useCuraLivesStore } from "@/lib/curalives/store";
 import { UserRole } from "@/lib/curalives/types";
@@ -25,19 +26,21 @@ const ROLES = [
 ] as const;
 
 export function RoleSwitcher({ size = "sm" }: { size?: "sm" | "md" }) {
-  const currentRole = useCuraLivesStore((s: any) => s.currentRole);
-  const switchRole = useCuraLivesStore((s: any) => s.switchRole);
+  const currentRole = useCuraLivesStore((s) => s.currentRole);
+  const switchRole = useCuraLivesStore((s) => s.switchRole);
+  const navigate = useNavigate();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   return (
     <div
       role="radiogroup"
       aria-label="Prototype role view"
       className={cn(
-        "inline-flex items-center rounded-full border border-grey bg-white/70 p-0.5 backdrop-blur",
+        "inline-flex items-center rounded-full border border-grey bg-white/75 p-0.5 backdrop-blur",
         size === "sm" ? "h-9" : "h-10",
       )}
     >
-      {ROLES.map(({ id, label, Icon }) => {
+      {ROLES.map(({ id, label, Icon, href }) => {
         const active = currentRole === id;
         return (
           <button
@@ -45,7 +48,12 @@ export function RoleSwitcher({ size = "sm" }: { size?: "sm" | "md" }) {
             role="radio"
             aria-checked={active}
             type="button"
-            onClick={() => switchRole(id)}
+            onClick={() => {
+              switchRole(id);
+              if (pathname.startsWith("/dashboard")) {
+                void navigate({ to: href });
+              }
+            }}
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-all",
               size === "sm" ? "h-8" : "h-9",

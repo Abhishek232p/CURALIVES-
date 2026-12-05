@@ -387,12 +387,12 @@ export function PatientDashboard() {
             </div>
           </CardContent>
           <CardFooter>
-            <Button variant="ghost" size="md" className="w-full h-11">
-              <Link to="/follow-up">
+            <Link to="/follow-up" className="w-full">
+              <Button variant="ghost" size="md" className="w-full h-11">
                 View plan
                 <ChevronRight className="h-4 w-4" />
-              </Link>
-            </Button>
+              </Button>
+            </Link>
           </CardFooter>
         </Card>
 
