@@ -120,22 +120,23 @@ async function createPgliteSql(): Promise<Sql> {
     // before calling `new PGlite()` so Emscripten's async fs loader never fires
     // an uncaught process exception when DATABASE_URL is unset.
     let hasPgliteData = false;
-    try {
-      const req = createRequire(import.meta.url);
-      const resolvedDir = dirname(req.resolve("@electric-sql/pglite"));
-      if (existsSync(join(resolvedDir, "pglite.data"))) {
-        hasPgliteData = true;
-      }
-    } catch {
-      // ignore resolve check failure
-    }
-    if (!hasPgliteData) {
-      const selfDir = dirname(fileURLToPath(import.meta.url));
-      if (
+    const selfDir = dirname(fileURLToPath(import.meta.url));
+    const isBundledServer =
+      import.meta.url.includes("/_ssr/") ||
+      import.meta.url.includes("/_libs/") ||
+      import.meta.url.includes("/.vercel/");
+
+    if (isBundledServer) {
+      hasPgliteData =
         existsSync(join(selfDir, "pglite.data")) ||
-        existsSync(join(selfDir, "..", "_libs", "pglite.data"))
-      ) {
-        hasPgliteData = true;
+        existsSync(join(selfDir, "..", "_libs", "pglite.data"));
+    } else {
+      try {
+        const req = createRequire(import.meta.url);
+        const resolvedDir = dirname(req.resolve("@electric-sql/pglite"));
+        hasPgliteData = existsSync(join(resolvedDir, "pglite.data"));
+      } catch {
+        hasPgliteData = false;
       }
     }
     if (!hasPgliteData) {
