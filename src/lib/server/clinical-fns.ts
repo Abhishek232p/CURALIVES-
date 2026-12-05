@@ -107,23 +107,27 @@ const EnqueueSchema = z.object({
 export const persistQueueEntry = createServerFn({ method: "POST" })
   .inputValidator(EnqueueSchema)
   .handler(async ({ data }) => {
-    const { dbSource, getSql } = await import("@/lib/db");
-    const sql = await getSql();
-    await sql`
-      insert into clinic_queue_entries (
-        id, patient_id, patient_name, doctor_id, clinic_id,
-        visit_type, status, token_number, chief_complaint, consent_verified, vitals_json
-      ) values (
-        ${data.id}, ${data.patientId}, ${data.patientName}, ${data.doctorId}, ${data.clinicId},
-        ${data.visitType}, ${data.status}, ${data.tokenNumber}, ${data.chiefComplaint}, ${data.consentVerified}, ${data.vitalsJson}
-      )
-      on conflict (id) do update set
-        status = excluded.status,
-        vitals_json = excluded.vitals_json,
-        chief_complaint = excluded.chief_complaint,
-        updated_at = CURRENT_TIMESTAMP
-    `;
-    return { ok: true as const, id: data.id, dbSource };
+    try {
+      const { dbSource, getSql } = await import("@/lib/db");
+      const sql = await getSql();
+      await sql`
+        insert into clinic_queue_entries (
+          id, patient_id, patient_name, doctor_id, clinic_id,
+          visit_type, status, token_number, chief_complaint, consent_verified, vitals_json
+        ) values (
+          ${data.id}, ${data.patientId}, ${data.patientName}, ${data.doctorId}, ${data.clinicId},
+          ${data.visitType}, ${data.status}, ${data.tokenNumber}, ${data.chiefComplaint}, ${data.consentVerified}, ${data.vitalsJson}
+        )
+        on conflict (id) do update set
+          status = excluded.status,
+          vitals_json = excluded.vitals_json,
+          chief_complaint = excluded.chief_complaint,
+          updated_at = CURRENT_TIMESTAMP
+      `;
+      return { ok: true as const, id: data.id, dbSource };
+    } catch {
+      return { ok: false as const, id: data.id, dbSource: "local" as const };
+    }
   });
 
 const UpdateQueueStatusSchema = z.object({
@@ -134,14 +138,18 @@ const UpdateQueueStatusSchema = z.object({
 export const persistQueueStatus = createServerFn({ method: "POST" })
   .inputValidator(UpdateQueueStatusSchema)
   .handler(async ({ data }) => {
-    const { getSql } = await import("@/lib/db");
-    const sql = await getSql();
-    await sql`
-      update clinic_queue_entries
-      set status = ${data.status}, updated_at = CURRENT_TIMESTAMP
-      where id = ${data.id}
-    `;
-    return { ok: true as const, id: data.id, status: data.status };
+    try {
+      const { getSql } = await import("@/lib/db");
+      const sql = await getSql();
+      await sql`
+        update clinic_queue_entries
+        set status = ${data.status}, updated_at = CURRENT_TIMESTAMP
+        where id = ${data.id}
+      `;
+      return { ok: true as const, id: data.id, status: data.status };
+    } catch {
+      return { ok: false as const, id: data.id, status: data.status };
+    }
   });
 
 const SaveEncounterSchema = z.object({
@@ -160,25 +168,29 @@ const SaveEncounterSchema = z.object({
 export const persistApprovedEncounter = createServerFn({ method: "POST" })
   .inputValidator(SaveEncounterSchema)
   .handler(async ({ data }) => {
-    const { dbSource, getSql } = await import("@/lib/db");
-    const sql = await getSql();
-    await sql`
-      insert into clinical_encounters (
-        id, patient_id, doctor_id, clinic_id, appointment_id,
-        transcript, soap_json, patient_summary, diagnosis, ai_draft_status, audio_purged, approved_by
-      ) values (
-        ${data.id}, ${data.patientId}, ${data.doctorId}, ${data.clinicId}, ${data.appointmentId ?? null},
-        ${data.transcript}, ${data.soapJson}, ${data.patientSummary}, ${data.diagnosis}, 'approved', true, ${data.approvedBy}
-      )
-      on conflict (id) do update set
-        soap_json = excluded.soap_json,
-        patient_summary = excluded.patient_summary,
-        diagnosis = excluded.diagnosis,
-        ai_draft_status = 'approved',
-        audio_purged = true,
-        approved_at = CURRENT_TIMESTAMP
-    `;
-    return { ok: true as const, id: data.id, dbSource };
+    try {
+      const { dbSource, getSql } = await import("@/lib/db");
+      const sql = await getSql();
+      await sql`
+        insert into clinical_encounters (
+          id, patient_id, doctor_id, clinic_id, appointment_id,
+          transcript, soap_json, patient_summary, diagnosis, ai_draft_status, audio_purged, approved_by
+        ) values (
+          ${data.id}, ${data.patientId}, ${data.doctorId}, ${data.clinicId}, ${data.appointmentId ?? null},
+          ${data.transcript}, ${data.soapJson}, ${data.patientSummary}, ${data.diagnosis}, 'approved', true, ${data.approvedBy}
+        )
+        on conflict (id) do update set
+          soap_json = excluded.soap_json,
+          patient_summary = excluded.patient_summary,
+          diagnosis = excluded.diagnosis,
+          ai_draft_status = 'approved',
+          audio_purged = true,
+          approved_at = CURRENT_TIMESTAMP
+      `;
+      return { ok: true as const, id: data.id, dbSource };
+    } catch {
+      return { ok: false as const, id: data.id, dbSource: "local" as const };
+    }
   });
 
 const SaveReceiptSchema = z.object({
@@ -197,23 +209,27 @@ const SaveReceiptSchema = z.object({
 export const persistClinicReceipt = createServerFn({ method: "POST" })
   .inputValidator(SaveReceiptSchema)
   .handler(async ({ data }) => {
-    const { dbSource, getSql } = await import("@/lib/db");
-    const sql = await getSql();
-    await sql`
-      insert into clinic_receipts (
-        id, patient_id, patient_name, doctor_id, clinic_id,
-        encounter_id, items_json, total_amount, payment_status, payment_method
-      ) values (
-        ${data.id}, ${data.patientId}, ${data.patientName}, ${data.doctorId}, ${data.clinicId},
-        ${data.encounterId ?? null}, ${data.itemsJson}, ${data.totalAmount}, ${data.paymentStatus}, ${data.paymentMethod}
-      )
-      on conflict (id) do update set
-        payment_status = excluded.payment_status,
-        payment_method = excluded.payment_method,
-        items_json = excluded.items_json,
-        total_amount = excluded.total_amount
-    `;
-    return { ok: true as const, id: data.id, dbSource };
+    try {
+      const { dbSource, getSql } = await import("@/lib/db");
+      const sql = await getSql();
+      await sql`
+        insert into clinic_receipts (
+          id, patient_id, patient_name, doctor_id, clinic_id,
+          encounter_id, items_json, total_amount, payment_status, payment_method
+        ) values (
+          ${data.id}, ${data.patientId}, ${data.patientName}, ${data.doctorId}, ${data.clinicId},
+          ${data.encounterId ?? null}, ${data.itemsJson}, ${data.totalAmount}, ${data.paymentStatus}, ${data.paymentMethod}
+        )
+        on conflict (id) do update set
+          payment_status = excluded.payment_status,
+          payment_method = excluded.payment_method,
+          items_json = excluded.items_json,
+          total_amount = excluded.total_amount
+      `;
+      return { ok: true as const, id: data.id, dbSource };
+    } catch {
+      return { ok: false as const, id: data.id, dbSource: "local" as const };
+    }
   });
 
 const AgentAuditSchema = z.object({
@@ -231,19 +247,23 @@ const AgentAuditSchema = z.object({
 export const persistAgentAudit = createServerFn({ method: "POST" })
   .inputValidator(AgentAuditSchema)
   .handler(async ({ data }) => {
-    const { getSql } = await import("@/lib/db");
-    const sql = await getSql();
-    await sql`
-      insert into ai_agent_audit_log (
-        id, patient_id, doctor_id, tool_name, risk_level,
-        input_summary, output_summary, human_approval_required, approved_by_doctor
-      ) values (
-        ${data.id}, ${data.patientId}, ${data.doctorId}, ${data.toolName}, ${data.riskLevel},
-        ${data.inputSummary}, ${data.outputSummary}, ${data.humanApprovalRequired}, ${data.approvedByDoctor}
-      )
-      on conflict (id) do nothing
-    `;
-    return { ok: true as const, id: data.id };
+    try {
+      const { getSql } = await import("@/lib/db");
+      const sql = await getSql();
+      await sql`
+        insert into ai_agent_audit_log (
+          id, patient_id, doctor_id, tool_name, risk_level,
+          input_summary, output_summary, human_approval_required, approved_by_doctor
+        ) values (
+          ${data.id}, ${data.patientId}, ${data.doctorId}, ${data.toolName}, ${data.riskLevel},
+          ${data.inputSummary}, ${data.outputSummary}, ${data.humanApprovalRequired}, ${data.approvedByDoctor}
+        )
+        on conflict (id) do nothing
+      `;
+      return { ok: true as const, id: data.id };
+    } catch {
+      return { ok: false as const, id: data.id };
+    }
   });
 
 const DemoRequestSchema = z.object({
@@ -259,11 +279,15 @@ const DemoRequestSchema = z.object({
 export const persistDemoRequest = createServerFn({ method: "POST" })
   .inputValidator(DemoRequestSchema)
   .handler(async ({ data }) => {
-    const { dbSource, getSql } = await import("@/lib/db");
-    const sql = await getSql();
-    await sql`
-      insert into demo_requests (id, full_name, phone, email, city, preferred_date, message)
-      values (${data.id}, ${data.fullName}, ${data.phone}, ${data.email}, ${data.city}, ${data.preferredDate}, ${data.message})
-    `;
-    return { ok: true as const, id: data.id, dbSource };
+    try {
+      const { dbSource, getSql } = await import("@/lib/db");
+      const sql = await getSql();
+      await sql`
+        insert into demo_requests (id, full_name, phone, email, city, preferred_date, message)
+        values (${data.id}, ${data.fullName}, ${data.phone}, ${data.email}, ${data.city}, ${data.preferredDate}, ${data.message})
+      `;
+      return { ok: true as const, id: data.id, dbSource };
+    } catch {
+      return { ok: false as const, id: data.id, dbSource: "local" as const };
+    }
   });
