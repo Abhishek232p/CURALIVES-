@@ -110,6 +110,40 @@ async function createPgliteSql(): Promise<Sql> {
   // One in-memory instance per process, shared across HMR module instances, so
   // data survives source edits (it resets on dev-server restart).
   globalRef.__pgliteInstance__ ??= (async () => {
+    const { existsSync } = await import("node:fs");
+    const { createRequire } = await import("node:module");
+    const { dirname, join } = await import("node:path");
+    const { fileURLToPath } = await import("node:url");
+
+    // In Nitro/Vercel serverless bundles, @electric-sql/pglite is bundled into
+    // `_libs/electric-sql__pglite.mjs` without its 16MB WASM/data assets. Guard
+    // before calling `new PGlite()` so Emscripten's async fs loader never fires
+    // an uncaught process exception when DATABASE_URL is unset.
+    let hasPgliteData = false;
+    try {
+      const req = createRequire(import.meta.url);
+      const resolvedDir = dirname(req.resolve("@electric-sql/pglite"));
+      if (existsSync(join(resolvedDir, "pglite.data"))) {
+        hasPgliteData = true;
+      }
+    } catch {
+      // ignore resolve check failure
+    }
+    if (!hasPgliteData) {
+      const selfDir = dirname(fileURLToPath(import.meta.url));
+      if (
+        existsSync(join(selfDir, "pglite.data")) ||
+        existsSync(join(selfDir, "..", "_libs", "pglite.data"))
+      ) {
+        hasPgliteData = true;
+      }
+    }
+    if (!hasPgliteData) {
+      throw new Error(
+        "PGLite data bundle unavailable in this runtime; falling back to client-local persistence.",
+      );
+    }
+
     const { PGlite } = await import("@electric-sql/pglite");
     const pg = new PGlite({
       parsers: {
