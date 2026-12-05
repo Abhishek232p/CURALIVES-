@@ -51,9 +51,9 @@ export function AIDisclaimer({ variant = "summary", children, className }: Props
           <AlertTriangle className="h-3.5 w-3.5 text-teal" aria-hidden />
           {copy.title}
         </p>
-        <p className="mt-1 text-xs leading-relaxed text-slate/90 sm:text-sm">
+        <div className="mt-1 text-xs leading-relaxed text-slate/90 sm:text-sm">
           {children ?? copy.body}
-        </p>
+        </div>
       </div>
     </div>
   );

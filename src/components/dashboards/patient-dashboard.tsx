@@ -90,7 +90,7 @@ export function PatientDashboard() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 grid lg:grid-cols-3 gap-6">
-      <div className="lg:col-span-2 space-y-6">
+      <div className="lg:col-span-2 min-w-0 space-y-6">
         <Card>
           <CardContent className="pt-6">
             <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
@@ -128,7 +128,7 @@ export function PatientDashboard() {
 
         <Card>
           <CardHeader>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <CardTitle className="flex items-center gap-2">
                   <Activity className="h-5 w-5 text-teal" />
@@ -190,7 +190,7 @@ export function PatientDashboard() {
         </Card>
       </div>
 
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-6">
         <Card className="border-primary/30 bg-gradient-to-br from-blue-tint/50 to-white">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">

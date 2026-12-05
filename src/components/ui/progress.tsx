@@ -30,7 +30,7 @@ function ProgressSteps({ steps, orientation = "vertical" }: { steps: Step[]; ori
   return (
     <div className={cn(
       "flex",
-      orientation === "vertical" ? "flex-col" : "flex-row items-start",
+      orientation === "vertical" ? "flex-col" : "flex-row flex-wrap sm:flex-nowrap items-start gap-3 sm:gap-1",
     )}>
       {steps.map((s, i) => (
         <div key={s.id} className={cn(

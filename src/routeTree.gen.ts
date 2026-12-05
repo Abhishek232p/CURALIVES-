@@ -18,7 +18,6 @@ import { Route as DiagnosticsRouteImport } from './routes/diagnostics'
 import { Route as DoctorsRouteImport } from './routes/doctors'
 import { Route as FollowUpRouteImport } from './routes/follow-up'
 import { Route as IdentityRouteImport } from './routes/identity'
-import { Route as InsightsRouteImport } from './routes/insights'
 import { Route as IntakeRouteImport } from './routes/intake'
 import { Route as InvestRouteImport } from './routes/invest'
 import { Route as PatientsRouteImport } from './routes/patients'
@@ -30,6 +29,7 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as DashboardDoctorRouteImport } from './routes/dashboard/doctor'
 import { Route as DashboardPatientRouteImport } from './routes/dashboard/patient'
 import { Route as DashboardPharmacyRouteImport } from './routes/dashboard/pharmacy'
+import { Route as InsightsIndexRouteImport } from './routes/insights.index'
 import { Route as InsightsSlugRouteImport } from './routes/insights.$slug'
 
 const IndexRoute = IndexRouteImport.update({
@@ -75,11 +75,6 @@ const FollowUpRoute = FollowUpRouteImport.update({
 const IdentityRoute = IdentityRouteImport.update({
   id: '/identity',
   path: '/identity',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const InsightsRoute = InsightsRouteImport.update({
-  id: '/insights',
-  path: '/insights',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IntakeRoute = IntakeRouteImport.update({
@@ -137,10 +132,15 @@ const DashboardPharmacyRoute = DashboardPharmacyRouteImport.update({
   path: '/dashboard/pharmacy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InsightsIndexRoute = InsightsIndexRouteImport.update({
+  id: '/insights/',
+  path: '/insights/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InsightsSlugRoute = InsightsSlugRouteImport.update({
-  id: '/$slug',
-  path: '/$slug',
-  getParentRoute: () => InsightsRoute,
+  id: '/insights/$slug',
+  path: '/insights/$slug',
+  getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -153,7 +153,6 @@ export interface FileRoutesByFullPath {
   '/doctors': typeof DoctorsRoute
   '/follow-up': typeof FollowUpRoute
   '/identity': typeof IdentityRoute
-  '/insights': typeof InsightsRouteWithChildren
   '/intake': typeof IntakeRoute
   '/invest': typeof InvestRoute
   '/patients': typeof PatientsRoute
@@ -166,6 +165,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/patient': typeof DashboardPatientRoute
   '/dashboard/pharmacy': typeof DashboardPharmacyRoute
   '/insights/$slug': typeof InsightsSlugRoute
+  '/insights/': typeof InsightsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -177,7 +177,6 @@ export interface FileRoutesByTo {
   '/doctors': typeof DoctorsRoute
   '/follow-up': typeof FollowUpRoute
   '/identity': typeof IdentityRoute
-  '/insights': typeof InsightsRouteWithChildren
   '/intake': typeof IntakeRoute
   '/invest': typeof InvestRoute
   '/patients': typeof PatientsRoute
@@ -190,6 +189,7 @@ export interface FileRoutesByTo {
   '/dashboard/patient': typeof DashboardPatientRoute
   '/dashboard/pharmacy': typeof DashboardPharmacyRoute
   '/insights/$slug': typeof InsightsSlugRoute
+  '/insights': typeof InsightsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -202,7 +202,6 @@ export interface FileRoutesById {
   '/doctors': typeof DoctorsRoute
   '/follow-up': typeof FollowUpRoute
   '/identity': typeof IdentityRoute
-  '/insights': typeof InsightsRouteWithChildren
   '/intake': typeof IntakeRoute
   '/invest': typeof InvestRoute
   '/patients': typeof PatientsRoute
@@ -215,6 +214,7 @@ export interface FileRoutesById {
   '/dashboard/patient': typeof DashboardPatientRoute
   '/dashboard/pharmacy': typeof DashboardPharmacyRoute
   '/insights/$slug': typeof InsightsSlugRoute
+  '/insights/': typeof InsightsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -228,7 +228,6 @@ export interface FileRouteTypes {
     | '/doctors'
     | '/follow-up'
     | '/identity'
-    | '/insights'
     | '/intake'
     | '/invest'
     | '/patients'
@@ -241,6 +240,7 @@ export interface FileRouteTypes {
     | '/dashboard/patient'
     | '/dashboard/pharmacy'
     | '/insights/$slug'
+    | '/insights/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -252,7 +252,6 @@ export interface FileRouteTypes {
     | '/doctors'
     | '/follow-up'
     | '/identity'
-    | '/insights'
     | '/intake'
     | '/invest'
     | '/patients'
@@ -265,6 +264,7 @@ export interface FileRouteTypes {
     | '/dashboard/patient'
     | '/dashboard/pharmacy'
     | '/insights/$slug'
+    | '/insights'
   id:
     | '__root__'
     | '/'
@@ -276,7 +276,6 @@ export interface FileRouteTypes {
     | '/doctors'
     | '/follow-up'
     | '/identity'
-    | '/insights'
     | '/intake'
     | '/invest'
     | '/patients'
@@ -289,6 +288,7 @@ export interface FileRouteTypes {
     | '/dashboard/patient'
     | '/dashboard/pharmacy'
     | '/insights/$slug'
+    | '/insights/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -301,7 +301,6 @@ export interface RootRouteChildren {
   DoctorsRoute: typeof DoctorsRoute
   FollowUpRoute: typeof FollowUpRoute
   IdentityRoute: typeof IdentityRoute
-  InsightsRoute: typeof InsightsRouteWithChildren
   IntakeRoute: typeof IntakeRoute
   InvestRoute: typeof InvestRoute
   PatientsRoute: typeof PatientsRoute
@@ -313,6 +312,8 @@ export interface RootRouteChildren {
   DashboardDoctorRoute: typeof DashboardDoctorRoute
   DashboardPatientRoute: typeof DashboardPatientRoute
   DashboardPharmacyRoute: typeof DashboardPharmacyRoute
+  InsightsSlugRoute: typeof InsightsSlugRoute
+  InsightsIndexRoute: typeof InsightsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -378,13 +379,6 @@ declare module '@tanstack/react-router' {
       path: '/identity'
       fullPath: '/identity'
       preLoaderRoute: typeof IdentityRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/insights': {
-      id: '/insights'
-      path: '/insights'
-      fullPath: '/insights'
-      preLoaderRoute: typeof InsightsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/intake': {
@@ -464,27 +458,22 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardPharmacyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/insights/': {
+      id: '/insights/'
+      path: '/insights'
+      fullPath: '/insights/'
+      preLoaderRoute: typeof InsightsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/insights/$slug': {
       id: '/insights/$slug'
-      path: '/$slug'
+      path: '/insights/$slug'
       fullPath: '/insights/$slug'
       preLoaderRoute: typeof InsightsSlugRouteImport
-      parentRoute: typeof InsightsRoute
+      parentRoute: typeof rootRouteImport
     }
   }
 }
-
-interface InsightsRouteChildren {
-  InsightsSlugRoute: typeof InsightsSlugRoute
-}
-
-const InsightsRouteChildren: InsightsRouteChildren = {
-  InsightsSlugRoute: InsightsSlugRoute,
-}
-
-const InsightsRouteWithChildren = InsightsRoute._addFileChildren(
-  InsightsRouteChildren,
-)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -496,7 +485,6 @@ const rootRouteChildren: RootRouteChildren = {
   DoctorsRoute: DoctorsRoute,
   FollowUpRoute: FollowUpRoute,
   IdentityRoute: IdentityRoute,
-  InsightsRoute: InsightsRouteWithChildren,
   IntakeRoute: IntakeRoute,
   InvestRoute: InvestRoute,
   PatientsRoute: PatientsRoute,
@@ -508,6 +496,8 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardDoctorRoute: DashboardDoctorRoute,
   DashboardPatientRoute: DashboardPatientRoute,
   DashboardPharmacyRoute: DashboardPharmacyRoute,
+  InsightsSlugRoute: InsightsSlugRoute,
+  InsightsIndexRoute: InsightsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

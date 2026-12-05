@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { insights } from "@/lib/content";
 
-export const Route = createFileRoute("/insights")({ component: InsightsPage });
+export const Route = createFileRoute("/insights/")({ component: InsightsPage });
 
 function InsightsPage() {
   return (

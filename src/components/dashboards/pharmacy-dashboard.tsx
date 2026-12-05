@@ -255,7 +255,7 @@ export function PharmacyDashboard() {
       </div>
 
       <div className="grid lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-4">
+        <div className="min-w-0 lg:col-span-4">
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-base sm:text-lg">Incoming orders</CardTitle>
@@ -265,7 +265,7 @@ export function PharmacyDashboard() {
                 value={filterTab}
                 onValueChange={(v) => setFilterTab(v as (typeof STATUSES_FOR_FILTER)[number])}
               >
-                <TabsList className="flex-wrap h-auto !justify-start gap-0.5 !bg-page w-full">
+                <TabsList className="flex flex-wrap h-auto justify-start gap-1 !bg-page w-full">
                   {STATUSES_FOR_FILTER.map((st) => (
                     <TabsTrigger key={st} value={st} className="text-xs sm:text-sm px-2.5">
                       {st === "out_for_delivery" ? "Out" : st === "all" ? "All" : st.charAt(0).toUpperCase() + st.slice(1)}
@@ -331,7 +331,7 @@ export function PharmacyDashboard() {
           </Card>
         </div>
 
-        <div className="lg:col-span-8">
+        <div className="min-w-0 lg:col-span-8">
           {selectedRx ? (
             <Card>
               <CardHeader className="pb-4">
